@@ -1062,6 +1062,18 @@ h2 {
 }
 
 /* Gravação */
+.btn-danger {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+  font-weight: 600;
+}
+
+.modal .staff {
+  max-height: 200px;
+  overflow: auto;
+  margin: 4px 0;
+}
 .btn-record {
   color: var(--bad);
   font-weight: 600;

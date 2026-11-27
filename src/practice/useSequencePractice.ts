@@ -12,6 +12,7 @@ export type Phase =
   | 'playing' // tocando e acompanhando
   | 'interrupted' // errou no modo "interromper"
   | 'finished' // chegou ao fim
+  | 'confirmRecord' // pedindo confirmação para apagar a partitura antes de gravar
   | 'countdown' // contagem regressiva antes de gravar
   | 'recording'; // gravando o que o usuário toca na sequência
 
@@ -35,6 +36,8 @@ export interface PracticeState {
   index: number;
   feedback: FeedbackMode;
   errors: PracticeError[];
+  /** Onde o usuário estava ao clicar em Gravar (para voltar se cancelar) */
+  phaseBeforeRecord: Phase;
 }
 
 type Action =
@@ -52,6 +55,8 @@ type Action =
   | { type: 'continue' }
   | { type: 'close' }
   | { type: 'requestRecord' }
+  | { type: 'confirmRecord' }
+  | { type: 'cancelRecord' }
   | { type: 'startRecording' }
   | { type: 'stopRecording' };
 
@@ -64,6 +69,7 @@ const initial: PracticeState = {
   index: 0,
   feedback: 'anotar',
   errors: [],
+  phaseBeforeRecord: 'idle',
 };
 
 function reducer(state: PracticeState, action: Action): PracticeState {
@@ -71,7 +77,16 @@ function reducer(state: PracticeState, action: Action): PracticeState {
     case 'openEditor':
       return { ...state, phase: 'editing' };
     case 'requestRecord':
-      return { ...state, phase: 'countdown' };
+      // Gravar substitui a partitura: se já houver notas, pede confirmação antes
+      return {
+        ...state,
+        phaseBeforeRecord: state.phase,
+        phase: state.sequence.length ? 'confirmRecord' : 'countdown',
+      };
+    case 'confirmRecord':
+      return state.phase === 'confirmRecord' ? { ...state, sequence: [], phase: 'countdown' } : state;
+    case 'cancelRecord':
+      return state.phase === 'confirmRecord' ? { ...state, phase: state.phaseBeforeRecord } : state;
     case 'startRecording':
       return state.phase === 'countdown' ? { ...state, phase: 'recording' } : state;
     case 'stopRecording':

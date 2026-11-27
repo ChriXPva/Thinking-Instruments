@@ -49,13 +49,13 @@ export function SequencePanel({ state, dispatch, palette, example, transpose }: 
     return () => window.clearInterval(timer);
   }, [phase, dispatch]);
 
-  // Esc para a gravação (ou cancela a contagem)
+  // Esc para a gravação, cancela a contagem ou fecha o aviso de apagar a partitura
   useEffect(() => {
-    if (phase !== 'countdown' && phase !== 'recording') return;
+    if (phase !== 'countdown' && phase !== 'recording' && phase !== 'confirmRecord') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Escape') return;
       e.preventDefault();
-      dispatch({ type: 'stopRecording' });
+      dispatch({ type: phase === 'confirmRecord' ? 'cancelRecord' : 'stopRecording' });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -109,7 +109,8 @@ export function SequencePanel({ state, dispatch, palette, example, transpose }: 
           <p className="muted">
             Três jeitos de montar: clique nos botões de nota abaixo, clique direto na pauta (a altura do clique define a
             nota e a posição define onde ela entra — antes, entre ou depois das outras; segure <b>Shift</b> para
-            sustenido) ou use <b>● Gravar</b> e toque o instrumento. Clique numa nota da
+            sustenido) ou use <b>● Gravar</b> e toque o instrumento (a gravação substitui a partitura atual). Clique
+            numa nota da
             partitura para removê-la.
           </p>
           <div className="palette">
@@ -178,8 +179,30 @@ export function SequencePanel({ state, dispatch, palette, example, transpose }: 
               Parar (Esc)
             </button>
           </div>
-          <Staff transpose={transpose} notes={sequence.map((midi) => ({ midi, status: 'pending' }))} />
+          <Staff
+            transpose={transpose}
+            notes={sequence.map((midi) => ({ midi, status: 'pending' }))}
+            emptyText="As notas aparecem aqui conforme você toca"
+          />
         </div>
+      )}
+
+      {phase === 'confirmRecord' && (
+        <Modal title="Apagar a partitura atual?">
+          <p>
+            A partitura tem <b>{sequence.length}</b> nota{sequence.length === 1 ? '' : 's'}. Ao gravar, ela será{' '}
+            <b>apagada</b> e substituída pelo que você tocar.
+          </p>
+          <Staff transpose={transpose} notes={sequence.map((midi) => ({ midi, status: 'pending' }))} />
+          <div className="btn-row">
+            <button className="btn btn-danger" onClick={() => dispatch({ type: 'confirmRecord' })}>
+              Apagar e gravar
+            </button>
+            <button className="btn" onClick={() => dispatch({ type: 'cancelRecord' })}>
+              Cancelar (Esc)
+            </button>
+          </div>
+        </Modal>
       )}
 
       {phase === 'countdown' && (
