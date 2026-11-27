@@ -17,10 +17,11 @@ interface Props {
   /** Se definido, clicar numa nota chama esta função (usado para remover no editor) */
   onNoteClick?: (index: number) => void;
   /**
-   * Se definido, clicar na pauta (fora das notas) adiciona uma nota no fim,
-   * com a altura dada pela posição vertical do clique. Shift = sustenido.
+   * Se definido, clicar na pauta (fora das notas) insere uma nota: a altura vem
+   * da posição vertical do clique e o lugar na sequência, da posição horizontal
+   * (as notas seguintes são empurradas para frente). Shift = sustenido.
    */
-  onPick?: (midi: number) => void;
+  onPick?: (midi: number, index: number) => void;
   /** A nota pode ser adicionada? (fora do alcance do instrumento → não) */
   canPick?: (midi: number) => boolean;
   emptyText?: string;
@@ -31,13 +32,13 @@ interface Props {
   transpose?: number;
 }
 
-const PER_LINE = 10;
+const PER_LINE = 14;
 const LINE_GAP = 12; // distância entre linhas da pauta
 const HALF = LINE_GAP / 2;
 const BOTTOM_Y = 88; // linha de baixo (Mi4)
 const BOTTOM_STEP = 4 * 7 + 2; // Mi4 em passos diatônicos
 const FIRST_X = 80;
-const NOTE_GAP = 60;
+const NOTE_GAP = 44;
 const WIDTH = FIRST_X + PER_LINE * NOTE_GAP;
 /** Limites de altura aceitos no clique (em passos a partir da linha de baixo) */
 const PICK_MIN_STEP = BOTTOM_STEP - 12; // ~Lá2 escrito
@@ -86,7 +87,7 @@ function svgPoint(e: ReactPointerEvent<SVGSVGElement>) {
 }
 
 export function Staff({ notes, currentIndex, onNoteClick, onPick, canPick, emptyText, transpose = 0 }: Props) {
-  const [hover, setHover] = useState<{ step: number; sharp: boolean } | null>(null);
+  const [hover, setHover] = useState<{ line: number; x: number; index: number; step: number; sharp: boolean } | null>(null);
 
   const lines: StaffNote[][] = [];
   for (let i = 0; i < Math.max(notes.length, 1); i += PER_LINE) lines.push(notes.slice(i, i + PER_LINE));
@@ -99,9 +100,8 @@ export function Staff({ notes, currentIndex, onNoteClick, onPick, canPick, empty
   return (
     <div className="staff">
       {lines.map((line, li) => {
-        const isLast = li === lines.length - 1;
-        const picking = !!onPick && isLast;
-        const ghost = picking && hover ? { ...hover, y: stepY(hover.step) } : null;
+        const picking = !!onPick;
+        const ghost = picking && hover && hover.line === li ? { ...hover, y: stepY(hover.step) } : null;
         // Notas graves com linhas suplementares empurram os nomes para baixo
         // (na pauta de montar com o mouse, reserva espaço fixo para a prévia não fazer a pauta "pular")
         const ys = line.map((n) => staffPosition(n.midi, transpose).y);
@@ -109,13 +109,22 @@ export function Staff({ notes, currentIndex, onNoteClick, onPick, canPick, empty
         const lowestY = Math.max(BOTTOM_Y, ...ys);
         const nameY = Math.max(136, lowestY + 24);
         const height = nameY + 14;
-        const ghostX = FIRST_X + line.length * NOTE_GAP;
+        const ghostX = ghost?.x ?? 0;
 
+        /** Altura (pelo y do mouse) e lugar de inserção (pelo x) na sequência. */
         const pick = (e: ReactPointerEvent<SVGSVGElement>) => {
           const p = svgPoint(e);
           if (!p) return null;
           const step = BOTTOM_STEP + Math.round((BOTTOM_Y - p.y) / HALF);
-          return { step: Math.min(PICK_MAX_STEP, Math.max(PICK_MIN_STEP, step)), sharp: e.shiftKey };
+          const x = Math.min(WIDTH - 12, Math.max(FIRST_X - 22, p.x));
+          const before = line.filter((_, j) => FIRST_X + j * NOTE_GAP < x).length;
+          return {
+            line: li,
+            x,
+            index: li * PER_LINE + before,
+            step: Math.min(PICK_MAX_STEP, Math.max(PICK_MIN_STEP, step)),
+            sharp: e.shiftKey,
+          };
         };
 
         return (
@@ -133,7 +142,7 @@ export function Staff({ notes, currentIndex, onNoteClick, onPick, canPick, empty
                     const h = pick(e);
                     if (!h) return;
                     const midi = stepToMidi(h.step, h.sharp, transpose);
-                    if (!canPick || canPick(midi)) onPick!(midi);
+                    if (!canPick || canPick(midi)) onPick!(midi, h.index);
                   }
                 : undefined
             }
@@ -172,7 +181,7 @@ export function Staff({ notes, currentIndex, onNoteClick, onPick, canPick, empty
                   {onNoteClick && <title>Clique para remover</title>}
                   {isCurrent && <rect x={x - 24} y={8} width={48} height={nameY - 16} rx={8} className="staff-cursor" />}
                   {/* área de clique: só em volta da cabeça da nota, para o resto da pauta poder receber notas novas */}
-                  <rect x={x - 16} y={y - 14} width={32} height={28} fill="transparent" />
+                  <rect x={x - 12} y={y - 12} width={24} height={24} fill="transparent" />
                   {ledgerYs(step).map((ly) => (
                     <line key={ly} x1={x - 13} x2={x + 13} y1={ly} y2={ly} className="staff-ledger" />
                   ))}
@@ -202,6 +211,8 @@ export function Staff({ notes, currentIndex, onNoteClick, onPick, canPick, empty
                 {ghost.sharp && (
                   <text x={ghostX - 20} y={ghost.y + 5} className="staff-accidental">♯</text>
                 )}
+                {/* marca onde a nota vai entrar */}
+                <line x1={ghostX} x2={ghostX} y1={BOTTOM_Y - 4 * LINE_GAP - 10} y2={BOTTOM_Y + 10} className="staff-caret" />
                 <ellipse
                   cx={ghostX}
                   cy={ghost.y}
@@ -210,7 +221,13 @@ export function Staff({ notes, currentIndex, onNoteClick, onPick, canPick, empty
                   transform={`rotate(-20 ${ghostX} ${ghost.y})`}
                   className="staff-head"
                 />
-                <text x={ghostX} y={nameY} className="staff-name">
+                {/* rótulo ao lado da prévia, para não cobrir os nomes das notas já colocadas */}
+                <text
+                  x={ghostX > WIDTH - 120 ? ghostX - 14 : ghostX + 14}
+                  y={Math.max(14, ghost.y - 9)}
+                  className="staff-name staff-ghost-label"
+                  style={{ textAnchor: ghostX > WIDTH - 120 ? 'end' : 'start' }}
+                >
                   {hoverOk ? `+ ${noteNamePt(hoverMidi)}` : 'fora do alcance'}
                 </text>
               </g>

@@ -108,7 +108,8 @@ export function SequencePanel({ state, dispatch, palette, example, transpose }: 
         <div className="editor">
           <p className="muted">
             Três jeitos de montar: clique nos botões de nota abaixo, clique direto na pauta (a altura do clique define a
-            nota; segure <b>Shift</b> para sustenido) ou use <b>● Gravar</b> e toque o instrumento. Clique numa nota da
+            nota e a posição define onde ela entra — antes, entre ou depois das outras; segure <b>Shift</b> para
+            sustenido) ou use <b>● Gravar</b> e toque o instrumento. Clique numa nota da
             partitura para removê-la.
           </p>
           <div className="palette">
@@ -128,7 +129,7 @@ export function SequencePanel({ state, dispatch, palette, example, transpose }: 
             transpose={transpose}
             notes={sequence.map((midi) => ({ midi, status: 'pending' }))}
             onNoteClick={(i) => dispatch({ type: 'removeAt', index: i })}
-            onPick={(midi) => dispatch({ type: 'add', midi })}
+            onPick={(midi, index) => dispatch({ type: 'insert', midi, index })}
             canPick={(midi) => palette.some((p) => p.midi === midi)}
             emptyText="Clique na pauta ou nos botões acima para adicionar notas"
           />

@@ -990,6 +990,24 @@ h2 {
   opacity: 0.55;
 }
 
+.staff-caret {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+.staff-ghost-bad .staff-caret {
+  stroke: var(--muted);
+}
+
+.staff-ghost-label {
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
 .staff-ghost .staff-name {
   fill: var(--accent);
 }

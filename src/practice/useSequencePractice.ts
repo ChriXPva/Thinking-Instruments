@@ -40,6 +40,7 @@ export interface PracticeState {
 type Action =
   | { type: 'openEditor' }
   | { type: 'add'; midi: number }
+  | { type: 'insert'; midi: number; index: number }
   | { type: 'removeAt'; index: number }
   | { type: 'undo' }
   | { type: 'clear' }
@@ -78,6 +79,12 @@ function reducer(state: PracticeState, action: Action): PracticeState {
       return state.phase === 'countdown' || state.phase === 'recording' ? { ...state, phase: 'editing' } : state;
     case 'add':
       return { ...state, sequence: [...state.sequence, action.midi] };
+    case 'insert': {
+      // Insere na posição pedida; as notas seguintes andam uma casa para frente
+      const sequence = [...state.sequence];
+      sequence.splice(Math.max(0, Math.min(action.index, sequence.length)), 0, action.midi);
+      return { ...state, sequence };
+    }
     case 'removeAt':
       return { ...state, sequence: state.sequence.filter((_, i) => i !== action.index) };
     case 'undo':
