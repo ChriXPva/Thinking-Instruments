@@ -126,10 +126,11 @@ function reducer(state: PracticeState, action: Action): PracticeState {
       return { ...state, phase: 'idle' };
 
     case 'note': {
-      // Gravando: cada nota tocada entra no fim da sequência
-      // (dedilhados que não existem no instrumento não são gravados)
+      // Gravando: cada nota que soou entra no fim da sequência. No modo irrestrito,
+      // um dedilhado que não existe soa como a nota mais parecida — e é essa nota
+      // que fica gravada. (No modo restrito ele não soa, então nem chega aqui.)
       if (state.phase === 'recording') {
-        return action.note.approximate ? state : { ...state, sequence: [...state.sequence, action.note.midi] };
+        return { ...state, sequence: [...state.sequence, action.note.midi] };
       }
       if (state.phase !== 'playing') return state;
       const { note } = action;
