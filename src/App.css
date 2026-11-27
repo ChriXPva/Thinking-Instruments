@@ -490,8 +490,272 @@ h2 {
   color: #fff;
 }
 
+/* Teclado eletrônico */
+.kb-body {
+  fill: #26282d;
+}
+.kb-screen {
+  fill: #12231b;
+  stroke: #3e4a44;
+}
+.kb-screen-small {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  fill: #4fae84;
+}
+.kb-screen-text {
+  font-size: 17px;
+  font-weight: 700;
+  fill: #7ff0bb;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.kb-knob {
+  fill: #4a4e57;
+  stroke: #9aa3ae;
+  stroke-width: 2;
+}
+.kb-pad {
+  fill: #3a3e46;
+  stroke: #575d68;
+}
+.preset-bar {
+  justify-content: center;
+  margin-top: 10px;
+}
+
 .note-chord {
   font-size: 2.4rem;
+}
+
+/* ---------- Guitarra ---------- */
+.guitar-stage {
+  display: grid;
+  grid-template-columns: minmax(260px, 420px) 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.guitar-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  user-select: none;
+  touch-action: none;
+}
+
+.guitar-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.guitar-now {
+  opacity: 1;
+  text-align: left;
+  padding: 0;
+}
+
+.guitar-position,
+.guitar-actions {
+  justify-content: flex-start;
+  margin: 0;
+}
+
+.tab-table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 360px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tab-table th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.85rem;
+  border-bottom: 1px solid var(--border);
+  padding: 4px 8px;
+}
+
+.tab-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab-ring td {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.g-head {
+  fill: #2b2b30;
+}
+.g-peg {
+  fill: #c9ced6;
+  stroke: #6f7884;
+}
+.g-body {
+  fill: #b3261e;
+  stroke: #6e140f;
+  stroke-width: 2;
+}
+.g-pickguard-line {
+  fill: none;
+  stroke: #f3e9dc;
+  stroke-opacity: 0.35;
+  stroke-width: 2;
+}
+.g-pickup {
+  fill: #1c1c1f;
+}
+.g-pole {
+  fill: #c9ced6;
+}
+.g-bridge {
+  fill: #c9ced6;
+  stroke: #6f7884;
+}
+.g-knob {
+  fill: #e9dcc3;
+  stroke: #6e140f;
+}
+.g-neck {
+  fill: #6b4423;
+}
+.g-nut {
+  fill: #f1ead9;
+}
+.g-fret {
+  stroke: #c9ced6;
+  stroke-width: 3;
+}
+.g-inlay {
+  fill: #efe6d2;
+  opacity: 0.8;
+}
+.g-fret-num {
+  font-size: 15px;
+  font-weight: 700;
+  fill: var(--muted);
+  text-anchor: end;
+}
+.g-fret-caption {
+  font-size: 11px;
+  fill: var(--muted);
+  text-anchor: end;
+}
+.g-string {
+  stroke: #e3e6ea;
+  pointer-events: none;
+}
+.g-string-ring {
+  stroke: var(--accent);
+  animation: string-buzz 0.08s linear infinite;
+}
+@keyframes string-buzz {
+  50% {
+    transform: translateX(0.8px);
+  }
+}
+.g-open {
+  font-size: 12px;
+  fill: #f1ead9;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.g-open-on {
+  font-weight: 700;
+}
+.g-cell {
+  cursor: pointer;
+}
+.g-finger {
+  fill: var(--accent);
+}
+.g-finger-idle {
+  opacity: 0.45;
+}
+.g-keycap {
+  fill: rgba(255, 255, 255, 0.88);
+  stroke: rgba(0, 0, 0, 0.25);
+}
+.g-keycap-on {
+  fill: transparent;
+  stroke: transparent;
+}
+.g-keytext {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #2b2118;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.g-keytext-on {
+  fill: #fff;
+}
+.g-pluck {
+  fill: #fdfcf9;
+  stroke: #1c1c1f;
+}
+.g-pluck-on {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.g-pluck-text {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #2b2118;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.g-pluck-on + .g-pluck-text {
+  fill: #fff;
+}
+.g-note {
+  font-size: 11px;
+  fill: #f3e9dc;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+/* Violão */
+.a-head {
+  fill: #7a4a24;
+  stroke: #4a2a12;
+  stroke-width: 1.5;
+}
+.a-slot {
+  fill: #1d140c;
+}
+.a-body {
+  fill: #e2b36f;
+  stroke: #7a4a24;
+  stroke-width: 3;
+}
+.a-rosette {
+  fill: none;
+  stroke: #7a4a24;
+  stroke-width: 7;
+  stroke-dasharray: 3 2;
+}
+.a-hole {
+  fill: #1d140c;
+}
+.a-bridge {
+  fill: #4a2a12;
+}
+.acoustic .g-note {
+  fill: #4a2a12;
+  font-weight: 600;
+}
+.acoustic .g-string {
+  stroke: #f4efe4;
+}
+
+@media (max-width: 720px) {
+  .guitar-stage {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------- Dica no desenho ---------- */

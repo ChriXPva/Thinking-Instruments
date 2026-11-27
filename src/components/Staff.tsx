@@ -59,13 +59,20 @@ export function Staff({ notes, currentIndex, onNoteClick, emptyText, transpose =
 
   return (
     <div className="staff">
-      {lines.map((line, li) => (
-        <svg key={li} viewBox={`0 0 ${WIDTH} 150`} className="staff-svg" role="img" aria-label="Partitura">
+      {lines.map((line, li) => {
+        // Notas graves com linhas suplementares empurram os nomes para baixo
+        const lowestY = Math.max(BOTTOM_Y, ...line.map((n) => staffPosition(n.midi, transpose).y));
+        const nameY = Math.max(136, lowestY + 24);
+        const height = nameY + 14;
+        return (
+        <svg key={li} viewBox={`0 0 ${WIDTH} ${height}`} className="staff-svg" role="img" aria-label="Partitura">
           {[0, 1, 2, 3, 4].map((k) => (
             <line key={k} x1={4} x2={WIDTH - 4} y1={BOTTOM_Y - k * LINE_GAP} y2={BOTTOM_Y - k * LINE_GAP} className="staff-line" />
           ))}
           <text x={10} y={BOTTOM_Y + 8} className="staff-clef">𝄞</text>
+          {/* "8" em cima: soa uma oitava acima do escrito (flauta doce); embaixo: abaixo (guitarra/violão) */}
           {transpose === -12 && <text x={24} y={22} className="staff-8va">8</text>}
+          {transpose === 12 && <text x={22} y={BOTTOM_Y + 30} className="staff-8va">8</text>}
 
           {line.length === 0 && emptyText && (
             <text x={WIDTH / 2} y={BOTTOM_Y - 2 * LINE_GAP + 5} className="staff-empty">{emptyText}</text>
@@ -84,8 +91,8 @@ export function Staff({ notes, currentIndex, onNoteClick, emptyText, transpose =
                 onClick={onNoteClick ? () => onNoteClick(index) : undefined}
               >
                 {onNoteClick && <title>Clique para remover</title>}
-                {isCurrent && <rect x={x - 24} y={8} width={48} height={120} rx={8} className="staff-cursor" />}
-                <rect x={x - 26} y={0} width={52} height={150} fill="transparent" />
+                {isCurrent && <rect x={x - 24} y={8} width={48} height={nameY - 16} rx={8} className="staff-cursor" />}
+                <rect x={x - 26} y={0} width={52} height={height} fill="transparent" />
                 {ledgerYs(step).map((ly) => (
                   <line key={ly} x1={x - 13} x2={x + 13} y1={ly} y2={ly} className="staff-ledger" />
                 ))}
@@ -100,13 +107,14 @@ export function Staff({ notes, currentIndex, onNoteClick, emptyText, transpose =
                   y2={stemUp ? y - 34 : y + 34}
                   className="staff-stem"
                 />
-                <text x={x} y={136} className="staff-name">{noteNamePt(n.midi)}</text>
-                {n.caption && <text x={x} y={149} className="staff-caption">{n.caption}</text>}
+                <text x={x} y={nameY} className="staff-name">{noteNamePt(n.midi)}</text>
+                {n.caption && <text x={x} y={nameY + 13} className="staff-caption">{n.caption}</text>}
               </g>
             );
           })}
         </svg>
-      ))}
+        );
+      })}
     </div>
   );
 }

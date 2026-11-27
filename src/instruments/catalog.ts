@@ -26,19 +26,19 @@ export const INSTRUMENTS: InstrumentInfo[] = [
     id: 'violao',
     name: 'Violão',
     description: 'Seis cordas de nylon: escolha os trastes e dedilhe as cordas.',
-    available: false,
+    available: true,
   },
   {
     id: 'guitarra',
     name: 'Guitarra',
     description: 'Seis cordas de aço com som elétrico e acordes.',
-    available: false,
+    available: true,
   },
   {
     id: 'teclado',
     name: 'Teclado',
     description: 'Teclas brancas e pretas com timbres eletrônicos.',
-    available: false,
+    available: true,
   },
   {
     id: 'piano',

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { KEYBOARD_PRESETS, KeyboardSynth, type KeyboardPreset } from '../audio/KeyboardSynth';
 import { PianoSynth } from '../audio/PianoSynth';
 import { KeyMappingPanel } from '../components/KeyMappingPanel';
 import { PianoView } from '../components/PianoView';
@@ -22,16 +23,53 @@ import { useSequencePractice } from '../practice/useSequencePractice';
 
 const PEDAL_KEY = 'Space';
 const OCTAVE_KEYS = ['ArrowLeft', 'ArrowRight'];
+const PRESET_KEYS = ['ArrowUp', 'ArrowDown'];
 
-export default function PianoPage() {
-  const keyMapping = useKeyMapping(PIANO_SLOTS, 'piano:teclas');
+type KeysVariant = 'piano' | 'teclado';
+
+/** O que muda entre o piano e o teclado eletrônico; o resto é igual. */
+const VARIANTS: Record<
+  KeysVariant,
+  { name: string; subtitle: string; storageKey: string; minOctave: number; maxOctave: number }
+> = {
+  piano: {
+    name: 'Piano',
+    subtitle: 'Duas fileiras do teclado viram duas oitavas e meia de piano',
+    storageKey: 'piano:teclas',
+    minOctave: PIANO_MIN_OCTAVE,
+    maxOctave: PIANO_MAX_OCTAVE,
+  },
+  teclado: {
+    name: 'Teclado',
+    subtitle: 'Teclado eletrônico de 61 teclas com quatro timbres',
+    storageKey: 'teclado:teclas',
+    minOctave: -1, // Dó2: tecla mais grave de um teclado de 61 teclas
+    maxOctave: 1,
+  },
+};
+
+/** Página do piano e do teclado eletrônico (mesmas teclas, timbres diferentes). */
+export default function PianoPage({ variant = 'piano' }: { variant?: KeysVariant }) {
+  const config = VARIANTS[variant];
+  const isSynth = variant === 'teclado';
+  const keyMapping = useKeyMapping(PIANO_SLOTS, config.storageKey);
   const slots = keyMapping.holes;
   const pressed = usePressedKeys([...slots.map((s) => s.code), PEDAL_KEY]);
   const [octave, setOctave] = useState(0);
   const [volume, setVolume] = useState(0.5);
+  const [preset, setPreset] = useState<KeyboardPreset>('piano-eletrico');
   const [mouseMidi, setMouseMidi] = useState<number | null>(null);
-  const synth = useRef<PianoSynth | null>(null);
-  if (!synth.current) synth.current = new PianoSynth();
+  const synth = useRef<PianoSynth | KeyboardSynth | null>(null);
+  if (!synth.current) synth.current = isSynth ? new KeyboardSynth() : new PianoSynth();
+  const presetIndex = KEYBOARD_PRESETS.findIndex((p) => p.id === preset);
+
+  useEffect(() => {
+    const s = synth.current;
+    if (s instanceof KeyboardSynth) {
+      s.allNotesOff();
+      s.preset = preset;
+    }
+  }, [preset]);
 
   const base = PIANO_BASE_MIDI + 12 * octave;
   const pedal = pressed.has(PEDAL_KEY);
@@ -72,20 +110,29 @@ export default function PianoPage() {
   }, [volume]);
   useEffect(() => () => synth.current!.allNotesOff(), []);
 
-  // Setas ← → mudam a oitava
+  // Setas ← → mudam a oitava; no teclado, ↑ ↓ trocam o timbre
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!OCTAVE_KEYS.includes(e.code) || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT')) return;
-      e.preventDefault();
-      setOctave((o) =>
-        Math.min(PIANO_MAX_OCTAVE, Math.max(PIANO_MIN_OCTAVE, o + (e.code === 'ArrowRight' ? 1 : -1))),
-      );
+      if (OCTAVE_KEYS.includes(e.code)) {
+        e.preventDefault();
+        setOctave((o) =>
+          Math.min(config.maxOctave, Math.max(config.minOctave, o + (e.code === 'ArrowRight' ? 1 : -1))),
+        );
+      } else if (isSynth && PRESET_KEYS.includes(e.code)) {
+        e.preventDefault();
+        const n = KEYBOARD_PRESETS.length;
+        setPreset((p) => {
+          const i = KEYBOARD_PRESETS.findIndex((x) => x.id === p);
+          return KEYBOARD_PRESETS[(i + (e.code === 'ArrowDown' ? 1 : n - 1)) % n].id;
+        });
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [config, isSynth]);
 
   const onMouseDown = (midi: number) => {
     setMouseMidi(midi);
@@ -128,8 +175,8 @@ export default function PianoPage() {
     <main className="app">
       <header>
         <a href="#/" className="back-link">← Instrumentos</a>
-        <h1>Piano</h1>
-        <p className="subtitle">Duas fileiras do teclado viram duas oitavas e meia de piano</p>
+        <h1>{config.name}</h1>
+        <p className="subtitle">{config.subtitle}</p>
       </header>
 
       <section className="stage">
@@ -140,13 +187,33 @@ export default function PianoPage() {
           hintMidi={expected?.midi}
           onKeyDown={onMouseDown}
           onKeyUp={onMouseUp}
+          variant={variant}
+          presetName={KEYBOARD_PRESETS[presetIndex].name}
         />
+
+        {isSynth && (
+          <div className="mode-switch preset-bar" role="radiogroup" aria-label="Timbre">
+            <span>Timbre (↑ ↓)</span>
+            {KEYBOARD_PRESETS.map((p) => (
+              <label key={p.id} className={`mode-option ${preset === p.id ? 'mode-selected' : ''}`}>
+                <input
+                  type="radio"
+                  name="preset"
+                  value={p.id}
+                  checked={preset === p.id}
+                  onChange={() => setPreset(p.id)}
+                />
+                {p.name}
+              </label>
+            ))}
+          </div>
+        )}
 
         <div className="octave-bar">
           <button
             className="btn"
-            onClick={() => setOctave((o) => Math.max(PIANO_MIN_OCTAVE, o - 1))}
-            disabled={octave <= PIANO_MIN_OCTAVE}
+            onClick={() => setOctave((o) => Math.max(config.minOctave, o - 1))}
+            disabled={octave <= config.minOctave}
           >
             ← Oitava abaixo
           </button>
@@ -155,8 +222,8 @@ export default function PianoPage() {
           </span>
           <button
             className="btn"
-            onClick={() => setOctave((o) => Math.min(PIANO_MAX_OCTAVE, o + 1))}
-            disabled={octave >= PIANO_MAX_OCTAVE}
+            onClick={() => setOctave((o) => Math.min(config.maxOctave, o + 1))}
+            disabled={octave >= config.maxOctave}
           >
             Oitava acima →
           </button>
@@ -166,7 +233,7 @@ export default function PianoPage() {
         {sorted.length === 0 ? (
           <div className="note-display">
             <div className="note-name">—</div>
-            <div className="note-status">Toque as teclas do computador ou clique no piano</div>
+            <div className="note-status">Toque as teclas do computador ou clique {isSynth ? 'no teclado' : 'no piano'}</div>
           </div>
         ) : sorted.length === 1 ? (
           <div className="note-display note-on">
@@ -206,6 +273,12 @@ export default function PianoPage() {
           </li>
           <li>
             <b>← →</b> — mudar de oitava · <b>Espaço</b> — pedal de sustentação
+            {isSynth && (
+              <>
+                {' '}
+                · <b>↑ ↓</b> — trocar o timbre
+              </>
+            )}
           </li>
           <li>Dá para apertar várias teclas ao mesmo tempo: o nome do acorde aparece na tela.</li>
         </ul>
@@ -231,8 +304,8 @@ export default function PianoPage() {
         onReset={keyMapping.reset}
         isDefault={keyMapping.isDefault}
         itemWord="a nota"
-        fixedKeysText="Espaço (pedal) e as setas ← → (oitava) são fixos. ↓ = fileira de baixo, ↑ = de cima; ' = uma oitava acima."
-        extraReserved={OCTAVE_KEYS}
+        fixedKeysText="Espaço (pedal) e as setas são fixos. ↓ = fileira de baixo, ↑ = de cima; ' = uma oitava acima."
+        extraReserved={[...OCTAVE_KEYS, ...PRESET_KEYS]}
       />
     </main>
   );
