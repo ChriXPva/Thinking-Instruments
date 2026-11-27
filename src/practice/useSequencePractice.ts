@@ -11,7 +11,9 @@ export type Phase =
   | 'choosing' // perguntando o modo de correção
   | 'playing' // tocando e acompanhando
   | 'interrupted' // errou no modo "interromper"
-  | 'finished'; // chegou ao fim
+  | 'finished' // chegou ao fim
+  | 'countdown' // contagem regressiva antes de gravar
+  | 'recording'; // gravando o que o usuário toca na sequência
 
 export interface Step {
   midi: number;
@@ -47,7 +49,10 @@ type Action =
   | { type: 'note'; note: NoteResult }
   | { type: 'restart' }
   | { type: 'continue' }
-  | { type: 'close' };
+  | { type: 'close' }
+  | { type: 'requestRecord' }
+  | { type: 'startRecording' }
+  | { type: 'stopRecording' };
 
 const freshSteps = (sequence: number[]): Step[] => sequence.map((midi) => ({ midi, status: 'pending' }));
 
@@ -64,6 +69,13 @@ function reducer(state: PracticeState, action: Action): PracticeState {
   switch (action.type) {
     case 'openEditor':
       return { ...state, phase: 'editing' };
+    case 'requestRecord':
+      return { ...state, phase: 'countdown' };
+    case 'startRecording':
+      return state.phase === 'countdown' ? { ...state, phase: 'recording' } : state;
+    case 'stopRecording':
+      // Depois de gravar, abre o editor para revisar / corrigir a sequência
+      return state.phase === 'countdown' || state.phase === 'recording' ? { ...state, phase: 'editing' } : state;
     case 'add':
       return { ...state, sequence: [...state.sequence, action.midi] };
     case 'removeAt':
@@ -92,6 +104,11 @@ function reducer(state: PracticeState, action: Action): PracticeState {
       return { ...state, phase: 'idle' };
 
     case 'note': {
+      // Gravando: cada nota tocada entra no fim da sequência
+      // (dedilhados que não existem no instrumento não são gravados)
+      if (state.phase === 'recording') {
+        return action.note.approximate ? state : { ...state, sequence: [...state.sequence, action.note.midi] };
+      }
       if (state.phase !== 'playing') return state;
       const { note } = action;
       const expected = state.steps[state.index];

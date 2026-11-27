@@ -981,6 +981,29 @@ h2 {
   cursor: pointer;
 }
 
+.staff-picking {
+  cursor: crosshair;
+}
+
+.staff-ghost .staff-head {
+  fill: var(--accent);
+  opacity: 0.55;
+}
+
+.staff-ghost .staff-name {
+  fill: var(--accent);
+}
+
+.staff-ghost-bad .staff-head {
+  fill: var(--muted);
+  opacity: 0.35;
+}
+
+.staff-ghost-bad .staff-name {
+  fill: var(--muted);
+  font-weight: 400;
+}
+
 .staff-clickable:hover .staff-head {
   fill: var(--bad);
 }
@@ -1018,6 +1041,80 @@ h2 {
 
 .result-bad {
   background: var(--bad-soft);
+}
+
+/* Gravação */
+.btn-record {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.rec-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bad-soft);
+  margin-bottom: 8px;
+}
+
+.rec-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+}
+
+.rec-on .rec-dot {
+  background: var(--bad);
+  animation: hint-pulse 1s ease-in-out infinite;
+}
+
+.countdown-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  z-index: 20;
+  pointer-events: none;
+}
+
+.countdown-box {
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 20px 48px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+
+.countdown-number {
+  font-size: 7rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--bad);
+  font-variant-numeric: tabular-nums;
+  animation: countdown-pop 1s ease-out;
+}
+
+.countdown-label {
+  color: var(--muted);
+  margin: 6px 0;
+}
+
+@keyframes countdown-pop {
+  from {
+    transform: scale(1.4);
+    opacity: 0.3;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 /* Janelas */

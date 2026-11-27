@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { NoteResult } from '../instruments/types';
 import { noteNamePt, noteNameScientific } from '../music/notes';
 import type { PracticeDispatch, PracticeState } from '../practice/useSequencePractice';
@@ -21,6 +21,8 @@ interface Props {
   transpose: number;
 }
 
+const COUNTDOWN_SECONDS = 3;
+
 function describePlayed(n: NoteResult): string {
   return n.approximate
     ? `um dedilhado que não existe (soou parecido com ${noteNamePt(n.midi)})`
@@ -30,6 +32,34 @@ function describePlayed(n: NoteResult): string {
 export function SequencePanel({ state, dispatch, palette, example, transpose }: Props) {
   const keysFor = (midi: number): string => palette.find((p) => p.midi === midi)?.keys ?? '?';
   const { phase, sequence, steps, index, errors, feedback } = state;
+  const [countdown, setCountdown] = useState(COUNTDOWN_SECONDS);
+
+  // Contagem regressiva de 3 segundos antes de começar a gravar
+  useEffect(() => {
+    if (phase !== 'countdown') return;
+    setCountdown(COUNTDOWN_SECONDS);
+    let left = COUNTDOWN_SECONDS;
+    const timer = window.setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        window.clearInterval(timer);
+        dispatch({ type: 'startRecording' });
+      } else setCountdown(left);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [phase, dispatch]);
+
+  // Esc para a gravação (ou cancela a contagem)
+  useEffect(() => {
+    if (phase !== 'countdown' && phase !== 'recording') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Escape') return;
+      e.preventDefault();
+      dispatch({ type: 'stopRecording' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase, dispatch]);
 
   const practiceNotes: StaffNote[] = steps.map((s) => ({
     midi: s.midi,
@@ -50,6 +80,9 @@ export function SequencePanel({ state, dispatch, palette, example, transpose }: 
           <div className="btn-row">
             <button className="btn btn-primary" onClick={() => dispatch({ type: 'openEditor' })}>
               {sequence.length ? 'Editar sequência' : 'Criar sequência'}
+            </button>
+            <button className="btn btn-record" onClick={() => dispatch({ type: 'requestRecord' })}>
+              ● Gravar
             </button>
             {sequence.length > 0 && (
               <button className="btn" onClick={() => dispatch({ type: 'requestStart' })}>
@@ -73,7 +106,11 @@ export function SequencePanel({ state, dispatch, palette, example, transpose }: 
 
       {phase === 'editing' && (
         <div className="editor">
-          <p className="muted">Clique nas notas para adicioná-las na ordem. Clique numa nota da partitura para removê-la.</p>
+          <p className="muted">
+            Três jeitos de montar: clique nos botões de nota abaixo, clique direto na pauta (a altura do clique define a
+            nota; segure <b>Shift</b> para sustenido) ou use <b>● Gravar</b> e toque o instrumento. Clique numa nota da
+            partitura para removê-la.
+          </p>
           <div className="palette">
             {palette.map((f) => (
               <button
@@ -91,7 +128,9 @@ export function SequencePanel({ state, dispatch, palette, example, transpose }: 
             transpose={transpose}
             notes={sequence.map((midi) => ({ midi, status: 'pending' }))}
             onNoteClick={(i) => dispatch({ type: 'removeAt', index: i })}
-            emptyText="A partitura está vazia — adicione notas acima"
+            onPick={(midi) => dispatch({ type: 'add', midi })}
+            canPick={(midi) => palette.some((p) => p.midi === midi)}
+            emptyText="Clique na pauta ou nos botões acima para adicionar notas"
           />
           <div className="btn-row">
             <button className="btn" onClick={() => dispatch({ type: 'undo' })} disabled={!sequence.length}>
@@ -102,6 +141,9 @@ export function SequencePanel({ state, dispatch, palette, example, transpose }: 
             </button>
             <button className="btn" onClick={() => dispatch({ type: 'setSequence', midis: example })}>
               Exemplo: {example.map(noteNamePt).join(' ')}
+            </button>
+            <button className="btn btn-record" onClick={() => dispatch({ type: 'requestRecord' })}>
+              ● Gravar
             </button>
             <span className="spacer" />
             <button className="btn" onClick={() => dispatch({ type: 'close' })}>
@@ -114,6 +156,39 @@ export function SequencePanel({ state, dispatch, palette, example, transpose }: 
             >
               Começar
             </button>
+          </div>
+        </div>
+      )}
+
+      {(phase === 'countdown' || phase === 'recording') && (
+        <div className="practice">
+          <div className={`rec-bar ${phase === 'recording' ? 'rec-on' : ''}`}>
+            <span className="rec-dot" />
+            {phase === 'recording' ? (
+              <span>
+                <b>Gravando</b> — toque o instrumento. {sequence.length} nota{sequence.length === 1 ? '' : 's'} na
+                sequência. Aperte <b>Esc</b> para parar.
+              </span>
+            ) : (
+              <span>A gravação começa em {countdown}…</span>
+            )}
+            <span className="spacer" />
+            <button className="btn" onClick={() => dispatch({ type: 'stopRecording' })}>
+              Parar (Esc)
+            </button>
+          </div>
+          <Staff transpose={transpose} notes={sequence.map((midi) => ({ midi, status: 'pending' }))} />
+        </div>
+      )}
+
+      {phase === 'countdown' && (
+        <div className="countdown-backdrop" aria-live="assertive">
+          <div className="countdown-box">
+            <div className="countdown-label">Prepare-se para tocar</div>
+            <div key={countdown} className="countdown-number">
+              {countdown}
+            </div>
+            <div className="countdown-label">Esc cancela</div>
           </div>
         </div>
       )}
