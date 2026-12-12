@@ -368,6 +368,24 @@ h2 {
   border-style: dashed;
 }
 
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 32px 0 12px;
+}
+
+.chart-header h2 {
+  margin: 0;
+}
+
+.octave-tabs {
+  display: flex;
+  gap: 6px;
+}
+
 .chart-legend {
   margin: 0 0 10px;
 }
@@ -1479,6 +1497,17 @@ a.home-card:focus-visible {
 .mini-closed {
   background: var(--accent);
   border-color: var(--accent);
+}
+
+.mini-double {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.mini-small {
+  width: 8px;
+  height: 8px;
 }
 
 .mini-half {

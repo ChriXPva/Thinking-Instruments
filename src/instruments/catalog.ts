@@ -1,4 +1,4 @@
-export type InstrumentId = 'flauta-doce' | 'flauta-transversal' | 'violao' | 'guitarra' | 'teclado' | 'piano';
+export type InstrumentId = 'flauta-doce' | 'flauta-transversal' | 'violao' | 'guitarra' | 'teclado' | 'piano' | 'baixo' | 'clarinete';
 
 export interface InstrumentInfo {
   id: InstrumentId;
@@ -45,5 +45,17 @@ export const INSTRUMENTS: InstrumentInfo[] = [
     name: 'Piano',
     description: 'O teclado do computador vira as teclas do piano.',
     available: true,
+  },
+  {
+    id: 'baixo',
+    name: 'Baixo',
+    description: 'Cordas de aço com som profundo e rítmico.',
+    available: false,
+  },
+  {
+    id: 'clarinete',
+    name: 'Clarinete',
+    description: 'Um instrumento de sopro com som suave e expressivo.',
+    available: false,
   },
 ];

@@ -47,7 +47,7 @@ const PICK_MAX_STEP = BOTTOM_STEP + 18; // ~Dó6 escrito
 /** Classe de altura → [índice da letra (Dó=0..Si=6), acidente] */
 const SPELLING: [number, '' | '♯' | '♭'][] = [
   [0, ''], [0, '♯'], [1, ''], [1, '♯'], [2, ''], [3, ''],
-  [3, '♯'], [4, ''], [4, '♯'], [5, ''], [6, '♭'], [6, ''],
+  [3, '♯'], [4, ''], [4, '♯'], [5, ''], [5, '♯'], [6, ''],
 ];
 /** Letra (Dó=0..Si=6) → classe de altura natural */
 const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];

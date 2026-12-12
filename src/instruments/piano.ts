@@ -1,4 +1,4 @@
-import type { Hole } from './types';
+import type { Hole, KeyInstrument } from './types';
 
 /**
  * Teclado do computador como piano, em duas fileiras (como num piano de verdade,
@@ -56,6 +56,24 @@ export const PIANO_SPAN = 28;
 export const PIANO_BASE_MIDI = 48;
 export const PIANO_MIN_OCTAVE = -2; // base Dó1
 export const PIANO_MAX_OCTAVE = 2; // base Dó5 (janela até Mi7)
+
+export const PIANO: KeyInstrument = {
+  id: 'piano',
+  name: 'Piano',
+  subtitle: 'Duas fileiras do teclado viram duas oitavas e meia de piano',
+  kind: 'piano',
+  minOctave: PIANO_MIN_OCTAVE,
+  maxOctave: PIANO_MAX_OCTAVE,
+};
+
+export const SYNTH_KEYBOARD: KeyInstrument = {
+  id: 'teclado',
+  name: 'Teclado',
+  subtitle: 'Teclado eletrônico de 61 teclas com quatro timbres',
+  kind: 'teclado',
+  minOctave: -1, // Dó2: tecla mais grave de um teclado de 61 teclas
+  maxOctave: 1,
+};
 
 /** Notas disponíveis no editor de sequências (cabem bem na clave de sol). */
 export const PIANO_SEQUENCE_RANGE: number[] = Array.from({ length: 25 }, (_, i) => 60 + i); // Dó4..Dó6

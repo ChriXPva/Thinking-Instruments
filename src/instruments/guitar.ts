@@ -1,4 +1,22 @@
-import type { Hole } from './types';
+import type { Hole, StringInstrument } from './types';
+
+export const ELECTRIC_GUITAR: StringInstrument = {
+  id: 'guitarra',
+  name: 'Guitarra',
+  subtitle: 'Elétrica · afinação padrão (Mi Lá Ré Sol Si Mi)',
+  body: 'eletrica',
+  tone: 'eletrica',
+  amp: true,
+};
+
+export const ACOUSTIC_GUITAR: StringInstrument = {
+  id: 'violao',
+  name: 'Violão',
+  subtitle: 'Cordas de nylon · afinação padrão (Mi Lá Ré Sol Si Mi)',
+  body: 'violao',
+  tone: 'nylon',
+  amp: false,
+};
 
 /**
  * Guitarra no teclado, desenhada em pé como num diagrama de acordes:

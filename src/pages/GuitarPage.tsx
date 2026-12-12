@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { GuitarSynth, type AmpMode } from '../audio/GuitarSynth';
-import { GuitarView, type GuitarVariant } from '../components/GuitarView';
+import { GuitarView } from '../components/GuitarView';
 import { KeyMappingPanel } from '../components/KeyMappingPanel';
 import { SequencePanel } from '../components/SequencePanel';
 import { useKeyMapping } from '../hooks/useKeyMapping';
@@ -20,6 +20,7 @@ import {
   pluckId,
   stringNumber,
 } from '../instruments/guitar';
+import type { StringInstrument } from '../instruments/types';
 import { detectChord } from '../music/chords';
 import { noteNamePt, noteNameScientific } from '../music/notes';
 import { useSequencePractice } from '../practice/useSequencePractice';
@@ -30,25 +31,11 @@ const POSITION_KEYS = ['ArrowLeft', 'ArrowRight'];
 /** Intervalo entre uma corda e a próxima numa palhetada */
 const STRUM_GAP_MS = 14;
 
-/** O que muda entre a guitarra elétrica e o violão; o resto é igual. */
-const VARIANTS: Record<GuitarVariant, { name: string; subtitle: string; storageKey: string }> = {
-  eletrica: {
-    name: 'Guitarra',
-    subtitle: 'Elétrica · afinação padrão (Mi Lá Ré Sol Si Mi)',
-    storageKey: 'guitarra:teclas',
-  },
-  violao: {
-    name: 'Violão',
-    subtitle: 'Cordas de nylon · afinação padrão (Mi Lá Ré Sol Si Mi)',
-    storageKey: 'violao:teclas',
-  },
-};
-
-/** Página da guitarra elétrica e do violão (mesmo braço e mesmas teclas). */
-export default function GuitarPage({ variant = 'eletrica' }: { variant?: GuitarVariant }) {
-  const config = VARIANTS[variant];
-  const acoustic = variant === 'violao';
-  const keyMapping = useKeyMapping(GUITAR_SLOTS, config.storageKey);
+/** Página dos instrumentos de corda (guitarra elétrica e violão: mesmo braço e mesmas teclas). */
+export default function GuitarPage({ instrument }: { instrument: StringInstrument }) {
+  const config = instrument;
+  const acoustic = instrument.body === 'violao';
+  const keyMapping = useKeyMapping(GUITAR_SLOTS, `${instrument.id}:teclas`);
   const slots = keyMapping.holes;
   const pressed = usePressedKeys([...slots.map((s) => s.code), STRUM_KEY, MUTE_KEY]);
   const [position, setPosition] = useState(1);
@@ -58,7 +45,7 @@ export default function GuitarPage({ variant = 'eletrica' }: { variant?: GuitarV
   const [ringing, setRinging] = useState<boolean[]>(Array(STRING_COUNT).fill(false));
   const [lastPlayed, setLastPlayed] = useState<number[]>([]);
   const synth = useRef<GuitarSynth | null>(null);
-  if (!synth.current) synth.current = new GuitarSynth(acoustic ? 'nylon' : 'eletrica');
+  if (!synth.current) synth.current = new GuitarSynth(instrument.tone);
   const ringTimers = useRef<number[]>([]);
 
   const down = new Set<number>();
@@ -186,7 +173,7 @@ export default function GuitarPage({ variant = 'eletrica' }: { variant?: GuitarV
 
       <section className="stage guitar-stage">
         <GuitarView
-          variant={variant}
+          variant={instrument.body}
           position={position}
           slots={slots}
           down={down}
@@ -253,7 +240,7 @@ export default function GuitarPage({ variant = 'eletrica' }: { variant?: GuitarV
             </button>
           </div>
 
-          {!acoustic && (
+          {instrument.amp && (
             <div className="mode-switch" role="radiogroup" aria-label="Som do amplificador">
               <span>Amplificador</span>
               {(['limpo', 'distorcido'] as const).map((m) => (

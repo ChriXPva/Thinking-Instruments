@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import type { Hole } from '../instruments/types';
+import { SECOND_HOLE_ID, isDoubleHole, keySlots, type Hole } from '../instruments/types';
 
 interface KeyBinding {
   code: string;
@@ -51,22 +51,39 @@ export function keyLabelFromEvent(e: KeyboardEvent): string {
 export function useKeyMapping(defaults: Hole[], storageKey: string) {
   const [overrides, setOverrides] = useState<Overrides>(() => load(storageKey));
 
-  const holes = useMemo(
-    () => defaults.map((h) => (overrides[h.id] ? { ...h, code: overrides[h.id].code, keyLabel: overrides[h.id].label } : h)),
-    [defaults, overrides],
+  // Uma entrada por tecla: orifícios duplos têm duas (ver keySlots)
+  const defaultSlots = useMemo(() => keySlots(defaults), [defaults]);
+
+  const slots = useMemo(
+    () =>
+      defaultSlots.map((s) => (overrides[s.id] ? { ...s, code: overrides[s.id].code, keyLabel: overrides[s.id].label } : s)),
+    [defaultSlots, overrides],
   );
 
-  /** Define a tecla de um orifício. Se outra já usava essa tecla, as duas trocam. */
+  /** Os orifícios com as teclas escolhidas aplicadas (inclusive a do furo menor). */
+  const holes = useMemo(
+    () =>
+      defaults.map((h) => {
+        const main = slots.find((s) => s.id === h.id)!;
+        const withMain = { ...h, code: main.code, keyLabel: main.keyLabel };
+        if (!isDoubleHole(h)) return withMain;
+        const second = slots.find((s) => s.id === SECOND_HOLE_ID(h.id))!;
+        return { ...withMain, code2: second.code, keyLabel2: second.keyLabel };
+      }),
+    [defaults, slots],
+  );
+
+  /** Define a tecla de uma posição. Se outra já usava essa tecla, as duas trocam. */
   const setKey = useCallback(
-    (holeId: number, code: string, label: string) => {
-      const current = holes.find((h) => h.id === holeId)!;
-      const other = holes.find((h) => h.code === code && h.id !== holeId);
-      const next: Overrides = { ...overrides, [holeId]: { code, label } };
+    (slotId: number, code: string, label: string) => {
+      const current = slots.find((s) => s.id === slotId)!;
+      const other = slots.find((s) => s.code === code && s.id !== slotId);
+      const next: Overrides = { ...overrides, [slotId]: { code, label } };
       if (other) next[other.id] = { code: current.code, label: current.keyLabel };
       setOverrides(next);
       save(storageKey, next);
     },
-    [holes, overrides, storageKey],
+    [slots, overrides, storageKey],
   );
 
   const reset = useCallback(() => {
@@ -75,9 +92,9 @@ export function useKeyMapping(defaults: Hole[], storageKey: string) {
   }, [storageKey]);
 
   const isDefault = Object.keys(overrides).every((id) => {
-    const d = defaults.find((h) => h.id === Number(id));
+    const d = defaultSlots.find((s) => s.id === Number(id));
     return d && d.code === overrides[Number(id)].code;
   });
 
-  return { holes, setKey, reset, isDefault };
+  return { holes, slots, defaultSlots, setKey, reset, isDefault };
 }

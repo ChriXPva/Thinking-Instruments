@@ -66,7 +66,7 @@ export function KeyMappingPanel({
     return () => window.removeEventListener('keydown', onKey, { capture: true });
   }, [listening, holes, onSetKey, extraReserved]);
 
-  const ordered = order.map((id) => holes[id]);
+  const ordered = order.map((id) => holes.find((h) => h.id === id)!).filter(Boolean);
 
   return (
     <section className="keymap">

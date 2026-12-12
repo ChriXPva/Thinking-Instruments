@@ -1,4 +1,4 @@
-import type { InstrumentViewProps } from '../instruments/types';
+import { SECOND_HOLE_ID, isDoubleHole, type InstrumentViewProps } from '../instruments/types';
 
 type Props = InstrumentViewProps;
 
@@ -7,11 +7,11 @@ const BODY_H = 60;
 const CY = BODY_Y + BODY_H / 2;
 
 /** Desenho SVG da flauta doce, com o bocal à direita. */
-export function RecorderView({ holes, states, blowing, hint, onHoleDown, onHoleUp }: Props) {
+export function RecorderView({ holes, states, blowing, hint, down, onHoleDown, onHoleUp }: Props) {
   return (
     <svg
       className="instrument-svg"
-      viewBox="0 0 1000 230"
+      viewBox="0 0 1000 254"
       role="img"
       aria-label="Flauta doce com os orifícios e as teclas correspondentes"
       onPointerUp={onHoleUp}
@@ -77,6 +77,58 @@ export function RecorderView({ holes, states, blowing, hint, onHoleDown, onHoleU
       {holes.map((h) => {
         const state = states[h.id];
         const active = state !== 'open';
+        if (isDoubleHole(h)) {
+          // Orifício duplo: furo maior (h.x) e furo menor (h.x2), cada um com a sua tecla
+          const parts = [
+            { id: h.id, x: h.x, r: h.r, key: h.keyLabel, keyY: 170, label: 'maior' },
+            { id: SECOND_HOLE_ID(h.id), x: h.x2, r: h.r2, key: h.keyLabel2, keyY: 212, label: 'menor' },
+          ];
+          const cx = (h.x + h.x2) / 2;
+          const hintHere = hint?.[h.id];
+          return (
+            // Sem "hole-active" aqui: cada furo (e a sua tecla) acende sozinho, logo abaixo
+            <g key={h.id} className="hole">
+              {/* dica: '1' = os dois furos; 'h' = só o maior */}
+              {(hintHere === '1' || hintHere === 'h') && (
+                <ellipse
+                  cx={hintHere === '1' ? cx : h.x}
+                  cy={CY}
+                  rx={hintHere === '1' ? (h.x2 - h.x) / 2 + h.r + 7 : h.r + 7}
+                  ry={h.r + 7}
+                  className={`hint ${state === (hintHere === '1' ? 'closed' : 'half') ? 'hint-done' : ''}`}
+                />
+              )}
+              <g className={active ? 'hole-active' : ''}>
+                <text x={cx} y={BODY_Y - 14} className="hole-num">
+                  {h.name}
+                </text>
+              </g>
+              {parts.map((p) => {
+                const covered = down.has(p.id);
+                return (
+                  <g
+                    key={p.id}
+                    className={covered ? 'hole-active' : ''}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      onHoleDown(p.id);
+                    }}
+                  >
+                    <title>{`Orifício ${h.name}, furo ${p.label} — tecla ${p.key}`}</title>
+                    <circle cx={p.x} cy={CY} r={p.r + 6} fill="transparent" />
+                    <circle cx={p.x} cy={CY} r={p.r} fill="url(#holeShadow)" stroke="var(--wood-line)" strokeWidth="1.5" />
+                    {covered && <circle cx={p.x} cy={CY} r={p.r + 3} className="finger" filter="url(#glow)" />}
+                    {/* tecla: a do furo menor fica na fileira de baixo, como no teclado */}
+                    <rect x={p.x - 16} y={p.keyY} width={32} height={34} rx={7} className="keycap" />
+                    <text x={p.x} y={p.keyY + 23} className="keycap-text">
+                      {p.key}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        }
         return (
           <g
             key={h.id}

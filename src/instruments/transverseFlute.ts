@@ -50,7 +50,7 @@ const FIRST_OCTAVE: Fingering[] = [
   { midi: 67, pattern: '11110000x00' }, // Sol4
   { midi: 68, pattern: '11111000x00' }, // Sol♯4
   { midi: 69, pattern: '11100000x00' }, // Lá4
-  { midi: 70, pattern: '11000100x00' }, // Si♭4
+  { midi: 70, pattern: '11000100x00' }, // Lá♯4
   { midi: 71, pattern: '11000000x00' }, // Si4
   { midi: 72, pattern: '01000000x00' }, // Dó5
   { midi: 73, pattern: '00000000x00' }, // Dó♯5

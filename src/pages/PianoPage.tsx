@@ -9,14 +9,13 @@ import { usePressedKeys } from '../hooks/usePressedKeys';
 import {
   PIANO_BASE_MIDI,
   PIANO_EXAMPLE,
-  PIANO_MAX_OCTAVE,
-  PIANO_MIN_OCTAVE,
   PIANO_OFFSETS,
   PIANO_SEQUENCE_RANGE,
   PIANO_SLOTS,
   PIANO_SPAN,
   isBlack,
 } from '../instruments/piano';
+import type { KeyInstrument } from '../instruments/types';
 import { detectChord } from '../music/chords';
 import { midiToFrequency, noteNamePt, noteNameScientific } from '../music/notes';
 import { useSequencePractice } from '../practice/useSequencePractice';
@@ -25,34 +24,12 @@ const PEDAL_KEY = 'Space';
 const OCTAVE_KEYS = ['ArrowLeft', 'ArrowRight'];
 const PRESET_KEYS = ['ArrowUp', 'ArrowDown'];
 
-type KeysVariant = 'piano' | 'teclado';
-
-/** O que muda entre o piano e o teclado eletrônico; o resto é igual. */
-const VARIANTS: Record<
-  KeysVariant,
-  { name: string; subtitle: string; storageKey: string; minOctave: number; maxOctave: number }
-> = {
-  piano: {
-    name: 'Piano',
-    subtitle: 'Duas fileiras do teclado viram duas oitavas e meia de piano',
-    storageKey: 'piano:teclas',
-    minOctave: PIANO_MIN_OCTAVE,
-    maxOctave: PIANO_MAX_OCTAVE,
-  },
-  teclado: {
-    name: 'Teclado',
-    subtitle: 'Teclado eletrônico de 61 teclas com quatro timbres',
-    storageKey: 'teclado:teclas',
-    minOctave: -1, // Dó2: tecla mais grave de um teclado de 61 teclas
-    maxOctave: 1,
-  },
-};
-
-/** Página do piano e do teclado eletrônico (mesmas teclas, timbres diferentes). */
-export default function PianoPage({ variant = 'piano' }: { variant?: KeysVariant }) {
-  const config = VARIANTS[variant];
+/** Página dos instrumentos de teclas (piano e teclado eletrônico: mesmas teclas, timbres diferentes). */
+export default function PianoPage({ instrument }: { instrument: KeyInstrument }) {
+  const config = instrument;
+  const variant = instrument.kind;
   const isSynth = variant === 'teclado';
-  const keyMapping = useKeyMapping(PIANO_SLOTS, config.storageKey);
+  const keyMapping = useKeyMapping(PIANO_SLOTS, `${instrument.id}:teclas`);
   const slots = keyMapping.holes;
   const pressed = usePressedKeys([...slots.map((s) => s.code), PEDAL_KEY]);
   const [octave, setOctave] = useState(0);

@@ -20,7 +20,12 @@ const ICONS: Record<InstrumentId, ReactElement> = {
       <rect x="20" y="45" width="120" height="20" className="ic-wood" />
       <path d="M140 43 L176 43 Q190 46 194 53 L194 57 Q190 64 176 67 L140 67 Z" className="ic-wood" />
       <rect x="148" y="47" width="10" height="6" className="ic-dark" />
-      {holes([38, 52, 66, 84, 98, 112, 126], 55, 3.6)}
+      {holes([66, 84, 98, 112, 126], 55, 3.6)}
+      {/* orifícios 7 e 6 são duplos: furo maior + furo menor */}
+      <circle cx={35} cy={55} r={3} className="ic-hole" />
+      <circle cx={41.5} cy={55} r={2} className="ic-hole" />
+      <circle cx={49} cy={55} r={3.3} className="ic-hole" />
+      <circle cx={56} cy={55} r={2.2} className="ic-hole" />
     </g>
   ),
   'flauta-transversal': (
@@ -103,6 +108,38 @@ const ICONS: Record<InstrumentId, ReactElement> = {
       ))}
       {[0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 14].filter((i) => i < 14).map((i) => (
         <rect key={i} x={19 + i * 11.8} y={68} width={7} height={18} className="ic-black-key" />
+      ))}
+    </g>
+  ),
+  baixo: (
+    <g>
+      {/* braço longo e corpo de baixo elétrico, 4 cordas */}
+      <rect x="92" y="50" width="88" height="10" className="ic-dark-wood" />
+      <path d="M178 44 L196 40 L196 66 L178 62 Z" className="ic-dark-wood" />
+      {[100, 112, 124, 136, 148, 160, 172].map((x) => (
+        <line key={x} x1={x} x2={x} y1={50} y2={60} className="ic-fret" />
+      ))}
+      <path
+        d="M16 55 C12 28 32 22 46 34 C54 40 62 40 72 32 C82 24 96 30 90 42 C86 50 98 50 98 55 C98 60 86 60 90 68 C96 80 82 86 72 78 C62 70 54 70 46 76 C32 88 12 82 16 55 Z"
+        className="ic-synth"
+      />
+      <rect x="56" y="46" width="8" height="18" rx="2" className="ic-metal" />
+      {[52, 54, 56, 58].map((y) => (
+        <line key={y} x1={28} x2={194} y1={y} y2={y} className="ic-string" />
+      ))}
+    </g>
+  ),
+  clarinete: (
+    <g>
+      {/* tubo preto com chaves prateadas e campana */}
+      <path d="M8 52 L22 50 L22 60 L8 58 Z" className="ic-dark" />
+      <rect x="22" y="48" width="140" height="14" rx="2" className="ic-dark" />
+      <path d="M162 48 L184 40 Q192 55 184 70 L162 62 Z" className="ic-dark" />
+      {[40, 54, 68, 92, 106, 120, 136].map((x) => (
+        <circle key={x} cx={x} cy={55} r={3.4} className="ic-metal-key" />
+      ))}
+      {[30, 80, 150].map((x) => (
+        <rect key={x} x={x} y={46} width="3" height="18" className="ic-metal" />
       ))}
     </g>
   ),
